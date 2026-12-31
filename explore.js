@@ -1,4 +1,4 @@
-let exploring=false,lens=0,forest=[],cars=[],track=[],spray=[],riding=false,journey=0,mapOpen=false,camPoint=new T.Vector3(),car,stop=false,streak=0,laps=0,scenery=[],trackMesh,puffs,shapes=[],arrival=false
+let exploring=false,lens=Number(localStorage.getItem("sft-camera")==="1"),forest=[],cars=[],track=[],spray=[],riding=false,journey=0,mapOpen=false,camPoint=new T.Vector3(),car,stop=false,streak=0,laps=0,scenery=[],trackMesh,puffs,shapes=[],arrival=false
 const bottom=560,routeNames=['松林缓坡','云岭大道','飞雪公园'],routeColors=['#12bf8b','#228bff','#ff5c3a']
 let liftX=-12,peak=0,crossing=false
 const twin=()=>m===0,centers=()=>twin()?[110,-110]:[0]
@@ -14,7 +14,7 @@ const specs=[['连绵长坡','山脊连弯','宽道巡航','开阔雪碗','横�
 function guide(){
 if(m>4)return '沿旗门自由选线，林间可横切。'
 let rows=courses[m].map((n,j)=>'<div><b>'+(m? n:names[j])+'</b> · '+specs[m][j]+'</div>')
-return '<details><summary>精选雪道 · 从左到右（缩景改编）</summary>'+(m?rows.reverse().join(''):'<strong>惠斯勒</strong>'+rows.slice(0,5).join('')+'<strong>黑梳山</strong>'+rows.slice(5).join(''))+'</details>'}
+if(lens){if(!m)rows=[...rows.slice(0,5).reverse(),...rows.slice(5).reverse()];else rows.reverse()}return '<details><summary>精选雪道 · 从左到右（缩景改编）</summary>'+(m?rows.reverse().join(''):'<strong>惠斯勒</strong>'+rows.slice(0,5).join('')+'<strong>黑梳山</strong>'+rows.slice(5).join(''))+'</details>'}
 function label(j){return twin()?courses[0][j]:courses[m]?.[j]||routeNames[j]}
 const shades=['#ff7343','#18b885','#288eff','#18b885','#864ff0','#864ff0','#288eff','#18b885','#ff7343','#288eff']
 function routes(z,c){
@@ -150,9 +150,9 @@ function explore(){
 endExplore();exploring=true;race=false;state='run';ui.innerHTML='';keys={};clock=0;until=0;mapOpen=false;laps=0;peak=twin()?110:0;liftX=peak-12;buildValley()
 models=[riderRig()];models[0].root.traverse(o=>o.castShadow=true);models[0].shadow.visible=false
 const key=(k,n)=>'<button data-key="'+k+'">'+n+'</button>'
-hud.innerHTML='<header><b id="info"></b><div>'+btn('地图','mapToggle()')+btn('镜头','zoom()')+btn('Ⅱ','pause()')+'</div></header><div id="locator"></div><canvas id="radar" width="340" height="520" onclick="mapToggle()"></canvas><aside id="notice"></aside><footer><div>'+key('arrowleft','◀')+key('arrowright','▶')+'</div><div>'+key('arrowdown','刹')+key('arrowup','冲')+key(' ','跳')+'</div></footer><button id="boardCar" class="hot" onclick="liftAction()"></button>'
-for(let b of hud.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onlostpointercapture=()=>keys[b.dataset.key]=false}
-resetTop();tell(twin()?'惠斯勒 · 松键保持方向，反向按键换刃':'左 '+label(2)+'　中 '+label(1)+'　右 '+label(0));until=5}
+hud.innerHTML='<header><b id="info"></b><div>'+btn('地图','mapToggle()')+cameraButton()+btn('Ⅱ','pause()')+'</div></header><div id="locator"></div><canvas id="radar" width="340" height="520" onclick="mapToggle()"></canvas><aside id="notice"></aside><footer><div>'+key('arrowleft','◀')+key('arrowright','▶')+'</div><div>'+key('arrowdown','刹')+key('arrowup','冲')+key(' ','跳')+'</div></footer><button id="boardCar" class="hot" onclick="liftAction()"></button>'
+
+resetTop();tell(twin()?'惠斯勒 · 松键保持方向，反向按键换刃':'左 '+label(lens?0:2)+'　中 '+label(1)+'　右 '+label(lens?2:0));until=5}
 function resetTop(){crossing=false;liftX=peak-12;
 riding=false;journey=0;stop=false;arrival=false;track=[];spray=[];streak=0;me={i:0,x:peak,z:9,v:0,dx:0,angle:0,air:false,vy:0,fall:0,jump:0,lean:0,cool:0};me.y=terrain(me.x,me.z);riders=[me];models[0].root.visible=true;keys={};rideCamera(0,true)}
 function mapToggle(){if(!exploring)return;mapOpen=!mapOpen;radar.classList.toggle('large',mapOpen)}
@@ -170,7 +170,7 @@ if(crossing){journey=clamp(journey+dt/13,0,1);me.x=peak*cos(journey*Math.PI);me.
 if(journey>=1){peak=-peak;resetTop();tell('已到达 · '+mountainName())}return}
 if(riding){journey+=dt/26;me.z=bottom*(1-journey);me.x=liftX+2;me.y=cable(me.z)-2.6;me.v=0;me.dx=0
 if(journey>=1){laps++;resetTop();tell('已到山顶 · 第 '+(laps+1)+' 趟')}return}
-let a=me,left=keys.arrowleft||keys.a,right=keys.arrowright||keys.d,turn=+!!left-+!!right,brake=keys.arrowdown||keys.s,tuck=keys.arrowup||keys.w
+let a=me,left=keys.arrowleft||keys.a,right=keys.arrowright||keys.d,turn=(lens?-1:1)*(+!!left-+!!right),brake=keys.arrowdown||keys.s,tuck=keys.arrowup||keys.w
 a.cool-=dt;a.fall-=dt
 if(a.z>=535){
 if(!arrival){arrival=true;tell('山脚广场 · 靠近红色缆车站，按 E 上山');until=clock+5}
@@ -212,9 +212,9 @@ if(a.v>4&&(brake||abs(a.lean)>.25)&&(streak+=dt)>.034){burst(brake?6:3);streak=0
 }
 function burst(n){for(let i=0;i<n;i++)spray.push({x:me.x,z:me.z,y:me.y+.2,t:0,v:1+Math.random()*3,u:-(Math.sign(me.lean)||1)*Math.random()*4});if(spray.length>150)spray.splice(0,spray.length-150)}
 function rideCamera(dt,snap){
-let a=me,k=[1,.74,1.62][lens]*Math.max(1,Math.min(1.35,.88/cam.aspect))*(1+a.v*.003)
+let a=me,k=Math.max(1,Math.min(1.35,.88/cam.aspect))*(1+a.v*.003)
 let y=riding?a.y:terrain(a.x,a.z),vz=a.dz||0
-let dest=new T.Vector3(a.x+(crossing?13:riding?14:-sin(a.angle*.6)*13*k),y+(crossing?12:riding?10:[9.1,7.4,12.5][lens]*k),a.z+(crossing?24:riding?19:-cos(a.angle*.6)*13*k))
+let dest=new T.Vector3(a.x+(crossing?13:riding?14:(lens?1:-1)*sin(a.angle*.6)*13*k),y+(crossing?12:riding?10:(lens?5.3:9.1)*k),a.z+(crossing?24:riding?19:(lens?1:-1)*cos(a.angle*.6)*13*k))
 let look=new T.Vector3(a.x+(crossing?0:a.dx*.12),y+(riding?1:.45),a.z+(riding?-3:3.1*k))
 if(!riding){
 let drift=dt/(Math.exp(9*dt)-1||1)
@@ -238,7 +238,7 @@ n=0;spray=spray.filter(p=>p.t<.51)
 for(let p of spray){p.t+=dt;stamp.position.set(p.x+p.t*p.u,p.y+p.t*(p.v-6*p.t),p.z);stamp.scale.setScalar(.12*(1-p.t));stamp.updateMatrix();puffs.setMatrixAt(n++,stamp.matrix)}
 puffs.count=n;puffs.instanceMatrix.needsUpdate=true}
 function chart(){
-let c=radar.getContext('2d'),X=x=>170-(twin()?.79:1.78)*x,Z=z=>455-.69*z
+let c=radar.getContext('2d'),X=x=>170+(lens?1:-1)*(twin()?.79:1.78)*x,Z=z=>lens?65+.69*z:455-.69*z
 c.clearRect(0,0,340,520);c.lineCap='round'
 function line(x,z,X2,Z2){c.beginPath();c.moveTo(X(x),Z(z));c.lineTo(X(X2),Z(Z2));c.stroke()}
 for(let j=0;j<(twin()?10:3);j++){
@@ -248,7 +248,7 @@ c.lineWidth=4;c.strokeStyle='white';c.setLineDash([6,9])
 for(let p of centers())line(p-12,0,p-12,560)
 if(twin())line(110,5,-110,5)
 c.setLineDash([]);c.font='bold 26px sans-serif';c.textAlign='center';c.fillStyle='white'
-for(let p of centers()){c.fillText(p===110?'惠斯勒':p===-110?'黑梳山':'山顶',X(p),496);c.fillText('缆车站',X(p),44)}
+for(let p of centers()){c.fillText(p===110?'惠斯勒':p===-110?'黑梳山':'山顶',X(p),lens?39:496);c.fillText('缆车站',X(p),lens?492:44)}
 if(mapOpen){c.font='bold 17px sans-serif';for(let j=0;j<(twin()?10:3);j++){let z=111+(twin()?74:128)*(j%5);let x=X(lanes(z)[j]);c.fillStyle='#112947';c.fillRect(clamp(x,45,295)-45,Z(z)-16,90,25);c.fillStyle='white';c.fillText(label(j),clamp(x,45,295),Z(z)+3)}}
 c.beginPath();c.arc(X(me.x),Z(me.z),12,0,7);c.fillStyle='#ffb617';c.fill();c.stroke()
 }
@@ -316,13 +316,43 @@ animateRider(a,models[0])
 powder(active);chart();cam.updateMatrixWorld();let marker=new T.Vector3(a.x,a.y+2.95,a.z).project(cam);locator.hidden=riding||mapOpen||path(a.x,a.z)[1]<10;locator.style.left=(marker.x+1)*50+"%";locator.style.top=(1-marker.y)*50+"%"
 let [j,d]=path(a.x,a.z),base=a.z>=535
 info.innerHTML=(crossing?'跨山缆车':riding?'缆车上行':base?'山脚广场':d>11?'林间野雪':label(j))+'　'+(riding?Math.round(journey*100)+'%':Math.round(Math.hypot(a.dx,a.dz||0)*3.6)+' km/h')+'<br><small>'+(twin()?mountainName()+' · ':'剩余 '+Math.max(0,Math.round(555-a.z))+' m · ')+'第 '+(laps+1)+' 趟</small>'
-notice.textContent=riding?(crossing?'跨越山谷 · ':'上山途中 · ')+Math.ceil((1-journey)*(crossing?13:26))+' 秒':a.fall>0?'碰撞 · 正在起身':a.air?'腾空':base?(atStation()?'已到站 · E 乘车':abs(a.x-liftX)<8?"继续向前靠近站台":a.x>liftX?'向右滑到缆车站 →':'← 向左滑到缆车站'):clock<until?msg:abs(a.x-peak)>81?'雪场边界 · 请向内转弯':''
-notice.hidden=mapOpen||!notice.textContent;boardCar.hidden=mapOpen||!riding&&!atStation()&&!transfer();boardCar.textContent=transfer()?'跨山缆车 → '+(peak>0?'黑梳山':'惠斯勒')+'  E':crossing?'跳过乘车  E':riding?'跳过上山  E':'乘缆车  E'
+notice.textContent=riding?(crossing?'跨越山谷 · ':'上山途中 · ')+Math.ceil((1-journey)*(crossing?13:26))+' 秒':a.fall>0?'碰撞 · 正在起身':a.air?'腾空':base?(atStation()?'已到站 · E 乘车':abs(a.x-liftX)<8?"继续向前靠近站台":(lens?a.x<liftX:a.x>liftX)?'向右滑到缆车站 →':'← 向左滑到缆车站'):clock<until?msg:abs(a.x-peak)>81?'雪场边界 · 请向内转弯':''
+document.getElementById('cameraSwitch').hidden=riding;notice.hidden=mapOpen||!notice.textContent;boardCar.hidden=mapOpen||!riding&&!atStation()&&!transfer();boardCar.textContent=transfer()?'跨山缆车 → '+(peak>0?'黑梳山':'惠斯勒')+'  E':crossing?'跳过乘车  E':riding?'跳过上山  E':'乘缆车  E'
 renderer.render(scene,cam)}
 let style=document.createElement('style')
 style.textContent='#locator{position:absolute;width:9px;height:9px;background:#ff4b1e;box-shadow:2px 2px white;transform:translate(-50%,-100%) rotate(45deg);border-radius:2px}#radar{position:absolute;inset:18% 12px auto auto;width:min(12vw,11vh);height:auto;background:#102b48bd;border-radius:14px;pointer-events:auto;cursor:pointer}#radar.large{width:min(74vw,42vh);right:50%;transform:translateX(50%);background:#102b48f5}#boardCar{position:absolute;bottom:19%;left:50%;transform:translateX(-50%)}#info small{letter-spacing:0}#notice{font-size:14px;max-width:94vw;white-space:normal;text-align:center}footer button{opacity:.83}@media(max-width:620px){#hud header button{font-size:12px;margin:2px;padding:10px}#info{font-size:12px}#notice{font-size:11px}#radar{top:30%}}'
 style.textContent+='@media(orientation:landscape) and (max-height:500px){#hud header{padding:4px 9px}#hud header button,#info{padding:8px 10px;font-size:12px}#notice{top:13%;font-size:12px;padding:7px}#radar{top:23%}footer button{height:54px;min-width:58px}#boardCar{bottom:23%}}'
 style.textContent+='#radar.large{height:68vh;width:auto;top:14%}#hud #boardCar{font-size:14px;padding:10px 14px}';style.textContent+='details{margin:8px 0;padding:10px;background:#ffffffcc;border-radius:12px;line-height:1.7}summary{cursor:pointer}';document.head.append(style)
+const fingers=new Map()
+function releaseFinger(e){
+const b=fingers.get(e.pointerId)
+if(!b)return
+fingers.delete(e.pointerId)
+if(![...fingers.values()].includes(b)){keys[b.dataset.key]=false;b.classList.remove('held')}
+}
+function releaseAll(){
+for(const id of [...fingers.keys()])releaseFinger({pointerId:id})
+keys={}
+}
+hud.addEventListener('pointerdown',e=>{
+const b=e.target.closest('button[data-key]')
+if(!b||state!=='run'||e.button!==0)return
+e.preventDefault()
+releaseFinger(e)
+fingers.set(e.pointerId,b);keys[b.dataset.key]=true;b.classList.add('held')
+if(b.hasPointerCapture(e.pointerId)===false)b.setPointerCapture(e.pointerId)
+})
+for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,releaseFinger,true)
+window.addEventListener('blur',releaseAll)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(state==='run')pause()}})
+const block=e=>{if(e.cancelable)e.preventDefault()}
+const opts={passive:false,capture:true}
+for(const name of ['selectstart','contextmenu','dragstart','gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(name,block,opts)
+document.addEventListener('selectionchange',()=>{const selection=getSelection();if(selection&&!selection.isCollapsed)selection.removeAllRanges()})
+document.addEventListener('touchstart',e=>{if(e.target.closest('[data-key]')||e.touches.length>1&&!e.target.closest('button'))block(e)},opts)
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||state==='run')block(e)},opts)
+document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)block(e)},opts)
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['a','+','-','=','0'].includes(e.key.toLowerCase()))block(e)},opts)
 preview();home();requestAnimationFrame(frame)
 
 

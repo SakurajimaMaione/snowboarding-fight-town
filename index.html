@@ -1,6 +1,7 @@
-<!doctype html><html lang="zh"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Snowboarding fight town</title>
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><title>Snowboarding fight town</title>
 <style>
-*{box-sizing:border-box;touch-action:manipulation;user-select:none}body{margin:0;font:600 15px system-ui;color:#102b48;background:#b6e6fa}canvas,#ui{position:fixed;inset:0;width:100%;height:100%}#ui{overflow:auto;padding:5vh 6vw;background:linear-gradient(90deg,#f4fbffff,#eaf7ffcc 32%,transparent 70%)}main{max-width:510px}h1{font:italic 1000 clamp(28px,5.15vw,82px)/.92 Arial;letter-spacing:-.065em;margin:10vh 0 4vh;text-transform:uppercase}h1 span{color:#ed4627}small{font-size:12px;letter-spacing:2px}button,select{color:inherit;font:inherit;border:none;border-radius:12px;background:#ffffffed;padding:14px 18px;margin:4px;cursor:pointer;box-shadow:0 3px 0 #18395626}button:hover{filter:brightness(.94)}button:active{transform:translateY(2px)}.hot{background:#fc512e;color:white}.on,article{background:#102b48;color:white}article{border-radius:20px;padding:20px;margin:16px 0}p{line-height:1.7}nav{display:flex;flex-wrap:wrap}nav button{flex:1;white-space:nowrap}#hud{position:fixed;inset:0;pointer-events:none;color:white}#hud button{pointer-events:auto;touch-action:none;background:#102b48dc;color:white}header,footer{display:flex;align-items:center;justify-content:space-between;padding:10px}header b,aside{background:#102b48eb;padding:11px;border-radius:12px}footer{position:absolute;bottom:0;width:100%}footer button{min-width:58px;height:62px}aside{position:absolute;top:18%;left:50%;transform:translateX(-50%);white-space:nowrap}#hud .hot{background:#fc512e}progress{width:100%;accent-color:#ff542d}#ui:empty{display:none}@media(max-width:620px){#ui{padding:3vh 4vw;background:linear-gradient(#eefaffee,transparent 95%)}button,select{padding:12px 10px;font-size:14px}h1{font-size:10vw;margin-top:6vh}article{padding:12px}footer{padding:3px}footer button{min-width:46px;margin:2px}}
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}body{margin:0;font:600 15px system-ui;color:#102b48;background:#b6e6fa}canvas,#ui{position:fixed;inset:0;width:100%;height:100%}#ui{overflow:auto;padding:5vh 6vw;background:linear-gradient(90deg,#f4fbffff,#eaf7ffcc 32%,transparent 70%)}main{max-width:510px}h1{font:italic 1000 clamp(28px,5.15vw,82px)/.92 Arial;letter-spacing:-.065em;margin:10vh 0 4vh;text-transform:uppercase}h1 span{color:#ed4627}small{font-size:12px;letter-spacing:2px}button,select{color:inherit;font:inherit;border:none;border-radius:12px;background:#ffffffed;padding:14px 18px;margin:4px;cursor:pointer;box-shadow:0 3px 0 #18395626}button:hover{filter:brightness(.94)}button:active{transform:translateY(2px)}.hot{background:#fc512e;color:white}.on,article{background:#102b48;color:white}article{border-radius:20px;padding:20px;margin:16px 0}p{line-height:1.7}nav{display:flex;flex-wrap:wrap}nav button{flex:1;white-space:nowrap}#hud{position:fixed;inset:0;pointer-events:none;color:white}#hud button{pointer-events:auto;touch-action:none;background:#102b48dc;color:white}header,footer{display:flex;align-items:center;justify-content:space-between;padding:10px}header b,aside{background:#102b48eb;padding:11px;border-radius:12px}footer{position:absolute;bottom:0;width:100%}footer button{min-width:58px;height:62px}aside{position:absolute;top:18%;left:50%;transform:translateX(-50%);white-space:nowrap}#hud .hot{background:#fc512e}progress{width:100%;accent-color:#ff542d}#ui:empty{display:none}@media(max-width:620px){#ui{padding:3vh 4vw;background:linear-gradient(#eefaffee,transparent 95%)}button,select{padding:12px 10px;font-size:14px}h1{font-size:10vw;margin-top:6vh}article{padding:12px}footer{padding:3px}footer button{min-width:46px;margin:2px}}
+html,body{overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}#ui,#ui *{touch-action:pan-y}#ui select{font-size:16px}#hud button.held{background:#f3542c;transform:translateY(2px)}
 </style><canvas id="view"></canvas><div id="hud"></div><div id="ui"></div>
 <script src="three.min.js"></script><script>
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),rand=i=>abs(sin(i*123.42)*9213)%1
@@ -8,10 +9,10 @@ const sin=Math.sin,cos=Math.cos,abs=Math.abs,clamp=(x,a,b)=>Math.min(b,Math.max(
 const maps=['惠斯勒 / 黑梳山 · 双山','二世谷 · 比罗夫','北大湖 · 南楼山','崇礼 · 万龙','阿尔卑斯 · 采尔马特','直升机野雪 · 蓝脊','浮空岛 · 极光环'],colors=['#ff512a','#17b5a1','#944add','#ffc02f','#256bc5','#ef4773'],slots=['武器','服装','雪板','头盔','护目镜'],items=[['徒手','铁棍','拳套枪','绳索','香蕉皮'],['日焰','薄荷','紫电'],['普通','闪电','极夜'],['雪白','曜黑','金橙'],['冰蓝','熔金','玫红']],price=[[0,60,100,140,40],[0,35,55],[0,65,95],[0,35,50],[0,25,45]],tips=['靠近对手出拳，使其失衡','近身横扫，将对手击向侧面','远程命中使对方失衡，趁机再中一次可击倒','锁定前方滑手，拉倒后自动收回','在身后留下陷阱，踩中有 70% 概率摔倒']
 let s=JSON.parse(localStorage.getItem('sft1')||'null')||{sex:'',gold:0,own:[],gear:[0,0,0,0,0],boards:[0,0],type:0},m=0,race=false,state='home',tab=0
 function save(){localStorage.setItem('sft1',JSON.stringify(s))}
-const btn=(name,fn,k='')=>'<button class="'+k+'" onclick="'+fn+'">'+name+'</button>',page=x=>ui.innerHTML='<main><small>▲　 ALPINE CLUB　 /　 3D 单机 · 0.5</small>'+x+'</main>'
+const btn=(name,fn,k='')=>'<button class="'+k+'" onclick="'+fn+'">'+name+'</button>',page=x=>ui.innerHTML='<main><small>▲　 ALPINE CLUB　 /　 3D 单机 · 0.6</small>'+x+'</main>'
 function home(){endExplore();if(state!=="home")preview();state='home';hud.innerHTML='';page('<h1>Snowboarding<br><span>fight town</span></h1>'+(s.sex?btn('人物装备　·　'+s.sex+'　 ◉ '+s.gold,'locker(0)','on')+'<p>选择雪场</p><select onchange="m=+this.value;preview()">'+maps.map((n,i)=>'<option value="'+i+'" '+(i===m?'selected':'')+'>'+n+'</option>').join('')+'</select><p>自由选线，穿越林间野雪。滑到山脚后搭缆车回山顶。</p><nav>'+btn('自由滑雪','setup(false)','on')+btn('20 人竞技 →','setup(true)','hot')+'</nav>':'<h2>创建你的滑手</h2><p>角色将保存在此浏览器，初始赠送单板和双板。</p>'+['男','女'].map(x=>btn(x+'滑手',`s.sex='${x}';save();preview();home()`,x==='男'?'on':'hot')).join('')))}
 function setup(v){race=v;locker(2)}
-function locker(i){tab=i;let current=s.gear[i];page('<h2>'+maps[m]+'　◉ '+s.gold+'</h2><nav>'+slots.map((n,j)=>btn(n,'locker('+j+')',i===j?'on':'')).join('')+'</nav><article>'+(i===2?[0,1].map(j=>btn(['单板 · 灵活','双板 · 极速'][j],'board('+j+')',s.type===j?'hot':'on')).join('')+'<br>':'')+items[i].map((n,j)=>btn(n+' '+(current===j?'✓':owned(j)?'装备':'◉'+price[i][j]),'equip('+j+')',current===j?'hot':'on')).join('')+'<p id="note">'+(i===0?tips[current]:i===2?'闪电提升极速 4%，极夜增强转向 20%。':'外观装备不影响速度。')+'</p></article><p>← → 转向　↑ 收身　↓ 横刹　空格跳跃<br>'+(race?'J 攻击　·　19 名电脑对手　':'按住左右走刃，松键保持航向，反向换刃。E 乘缆车，M 地图　')+'C 镜头　P 暂停</p>'+(race?'':guide())+btn('返回','home()')+btn('切换模式','setup(!race)')+btn(race?'竞技发车 →':'自由出发 →','start()','hot'))}
+function locker(i){tab=i;let current=s.gear[i];page('<h2>'+maps[m]+'　◉ '+s.gold+'</h2><nav>'+slots.map((n,j)=>btn(n,'locker('+j+')',i===j?'on':'')).join('')+'</nav><article>'+(i===2?[0,1].map(j=>btn(['单板 · 灵活','双板 · 极速'][j],'board('+j+')',s.type===j?'hot':'on')).join('')+'<br>':'')+items[i].map((n,j)=>btn(n+' '+(current===j?'✓':owned(j)?'装备':'◉'+price[i][j]),'equip('+j+')',current===j?'hot':'on')).join('')+'<p id="note">'+(i===0?tips[current]:i===2?'闪电提升极速 4%，极夜增强转向 20%。':'外观装备不影响速度。')+'</p></article><p>← → 转向　↑ 收身　↓ 横刹　空格跳跃<br>'+(race?'J 攻击　·　19 名电脑对手　':'按住左右走刃，松键保持航向，反向换刃。E 乘缆车，M 地图　')+'C 前后视角　P 暂停</p>'+(race?'':guide())+btn('返回','home()')+btn('切换模式','setup(!race)')+btn(race?'竞技发车 →':'自由出发 →','start()','hot'))}
 function board(j){s.type=j;s.gear[2]=s.boards[j];preview();save();locker(2)}
 function id(j){return tab+'-'+j+'-'+(tab===2?s.type:0)}
 function owned(j){return !j||s.own.includes(id(j))}
@@ -23,10 +24,10 @@ function start(){if(!race)return explore();
 state='run';ui.innerHTML='';clock=-3;rank=0;traps=[];fx=[];keys={};until=0;L=1000+100*m;mountain()
 riders=Array.from({length:race?20:1},(_,i)=>({i,x:curve(0)+(i?((i-1)%5-2)*3:0),z:i?4-4*Math.floor((i-1)/5):0,v:0,dx:0,fall:0,wob:0,jump:0,cd:0,w:i?i%5:s.gear[0],lane:(Math.random()-.5)*17,pace:17+Math.random()*4}))
 me=riders[0];spawn()
-const pad=(k,n)=>'<button class="'+(k==='j'?'hot':'')+'" onpointerdown="this.setPointerCapture(event.pointerId);keys[\''+k+'\']=true" onlostpointercapture="keys[\''+k+'\']=false">'+n+'</button>'
-hud.innerHTML='<header><b id="info"></b>'+btn('镜头','zoom()')+btn('Ⅱ','pause()')+'</header><aside id="notice"></aside><footer><div>'+pad('arrowleft','◀')+pad('arrowright','▶')+'</div><div>'+pad('arrowdown','刹')+pad('arrowup','冲')+pad(' ','跳')+(race?pad('j',items[0][me.w]):'')+'</div></footer>'
+const pad=(k,n)=>'<button class="'+(k==='j'?'hot':'')+'" data-key="'+k+'">'+n+'</button>'
+hud.innerHTML='<header><b id="info"></b>'+cameraButton()+btn('Ⅱ','pause()')+'</header><aside id="notice"></aside><footer><div>'+pad('arrowleft','◀')+pad('arrowright','▶')+'</div><div>'+pad('arrowdown','刹')+pad('arrowup','冲')+pad(' ','跳')+(race?pad('j',items[0][me.w]):'')+'</div></footer>'
 }
-function pause(){if(state==='pause'){ui.innerHTML='';state='run'}else if(state==='run'){keys={};state='pause';page('<article><h2>已暂停</h2>'+btn('继续滑行','pause()','hot')+btn('重新出发','start()','on')+btn('回到小镇','home()','on')+'</article>')}}
+function pause(){releaseAll();if(state==='pause'){ui.innerHTML='';state='run'}else if(state==='run'){keys={};state='pause';page('<article><h2>已暂停</h2>'+btn('继续滑行','pause()','hot')+btn('重新出发','start()','on')+btn('回到小镇','home()','on')+'</article>')}}
 onkeydown=e=>{let k=e.key.toLowerCase();if(k==='p'&&!e.repeat)pause();if(state==='run'){e.preventDefault();keys[k]=true}}
 onkeyup=e=>keys[e.key.toLowerCase()]=false
 onblur=()=>{if(state==='run')pause()}
@@ -47,7 +48,7 @@ clock+=dt;if(clock<0)return
 for(let a of riders){
 if(a.finish)continue
 for(let k of ['jump','cd','fall','wob'])a[k]-=dt
-let bot=a.i>0,down=a.fall>0,steer=bot?clamp((curve(a.z+8)+a.lane+2*sin(clock+a.i)-a.x)*.48,-1,1):(+!!keys.arrowright-!!keys.arrowleft),target=bot?a.pace:(keys.arrowdown?7:keys.arrowup?26:20)*(s.type?1.04:1)*(s.gear[2]===1?1.04:1)
+let bot=a.i>0,down=a.fall>0,steer=bot?clamp((curve(a.z+8)+a.lane+2*sin(clock+a.i)-a.x)*.48,-1,1):(lens?1:-1)*(+!!keys.arrowright-!!keys.arrowleft),target=bot?a.pace:(keys.arrowdown?7:keys.arrowup?26:20)*(s.type?1.04:1)*(s.gear[2]===1?1.04:1)
 slide(a,dt,bot,down,steer,target)
 if(!down){
 
@@ -162,12 +163,18 @@ if(!air){a.y=h;a.vy=-grade*a.v
 if(!down&&((!bot&&keys[' ']&&a.jump<-.28)||grade>.65&&a.v>10)){a.air=1;a.vy=5.1-slope(z)*a.v;a.jump=1}}
 else{a.vy-=dt*14;a.y+=dt*a.vy;a.jump=1;if(a.y<=h){a.air=0;a.y=h;a.jump=0}}
 }
-function zoom(){if(exploring){lens=(lens+1)%3;return}close=!close;follow(true)}
+function cameraButton(){return '<button id="cameraSwitch" onclick="zoom()">'+(lens?'切到身后':'切到身前')+'</button>'}
+function zoom(){
+if(state!=='run'||exploring&&riding)return
+lens=1-lens;localStorage.setItem('sft-camera',String(lens))
+document.getElementById('cameraSwitch').textContent=lens?'切到身后':'切到身前'
+if(exploring)rideCamera(0,true);else follow(true)
+}
 function follow(snap,dt=.016){
-let k=(close?.81:1.39)*Math.max(1,Math.min(1.42,.95/cam.aspect)),h=height(me.x,me.z),d=1-Math.exp(-dt*5)
-let v=new T.Vector3(me.x+me.dx*.16,h+16*k,me.z+22*k)
-if(snap)cam.position.copy(v);else{cam.position.lerp(v,d);cam.position.z=me.z+22*k}
-cam.lookAt(me.x+me.dx*.15,h+.4,me.z+5*k)
+let k=1.15*Math.max(1,Math.min(1.42,.95/cam.aspect)),h=height(me.x,me.z),d=1-Math.exp(-dt*5)
+let v=new T.Vector3(me.x+me.dx*.16,h+(lens?6:10)*k,me.z+(lens?16:-16)*k)
+if(snap)cam.position.copy(v);else{cam.position.lerp(v,d);cam.position.z=me.z+(lens?16:-16)*k}
+cam.lookAt(me.x+me.dx*.15,h+.4,me.z+3*k)
 }
 function pose(a,o,menu){
 let {root,body,top,shadow}=o,x=a.x,z=a.z,h=height(x,z),angle=a.angle||0
@@ -204,7 +211,7 @@ function frame(now){let dt=Math.min(.12,(now-last)/1000);last=now;let left=dt;wh
 
 
 
-</script><script src="explore.js?v=050"></script></html>
+</script><script src="explore.js?v=060"></script></html>
 
 
 
