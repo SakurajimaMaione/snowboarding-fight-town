@@ -1,0 +1,207 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Snowboarding fight town</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;user-select:none}body{margin:0;font:600 15px system-ui;color:#102b48;background:#b6e6fa}canvas,#ui{position:fixed;inset:0;width:100%;height:100%}#ui{overflow:auto;padding:5vh 6vw;background:linear-gradient(90deg,#f4fbffff,#eaf7ffcc 32%,transparent 70%)}main{max-width:510px}h1{font:italic 1000 clamp(28px,5.15vw,82px)/.92 Arial;letter-spacing:-.065em;margin:10vh 0 4vh;text-transform:uppercase}h1 span{color:#ed4627}small{font-size:12px;letter-spacing:2px}button,select{color:inherit;font:inherit;border:none;border-radius:12px;background:#ffffffed;padding:14px 18px;margin:4px;cursor:pointer;box-shadow:0 3px 0 #18395626}button:hover{filter:brightness(.94)}button:active{transform:translateY(2px)}.hot{background:#fc512e;color:white}.on,article{background:#102b48;color:white}article{border-radius:20px;padding:20px;margin:16px 0}p{line-height:1.7}nav{display:flex;flex-wrap:wrap}nav button{flex:1;white-space:nowrap}#hud{position:fixed;inset:0;pointer-events:none;color:white}#hud button{pointer-events:auto;touch-action:none;background:#102b48dc;color:white}header,footer{display:flex;align-items:center;justify-content:space-between;padding:10px}header b,aside{background:#102b48eb;padding:11px;border-radius:12px}footer{position:absolute;bottom:0;width:100%}footer button{min-width:58px;height:62px}aside{position:absolute;top:18%;left:50%;transform:translateX(-50%);white-space:nowrap}#hud .hot{background:#fc512e}progress{width:100%;accent-color:#ff542d}#ui:empty{display:none}@media(max-width:620px){#ui{padding:3vh 4vw;background:linear-gradient(#eefaffee,transparent 95%)}button,select{padding:12px 10px;font-size:14px}h1{font-size:10vw;margin-top:6vh}article{padding:12px}footer{padding:3px}footer button{min-width:46px;margin:2px}}
+</style><canvas id="view"></canvas><div id="hud"></div><div id="ui"></div>
+<script src="three.min.js"></script><script>
+const sin=Math.sin,cos=Math.cos,abs=Math.abs,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),rand=i=>abs(sin(i*123.42)*9213)%1
+
+const maps=['惠斯勒 · 松林村','二世谷 · 粉雪林','北大湖 · 冰河湾','崇礼 · 旗门坡','阿尔卑斯 · 钟楼谷','直升机野雪 · 蓝脊','浮空岛 · 极光环'],colors=['#ff512a','#17b5a1','#944add','#ffc02f','#256bc5','#ef4773'],slots=['武器','服装','雪板','头盔','护目镜'],items=[['徒手','铁棍','拳套枪','绳索','香蕉皮'],['日焰','薄荷','紫电'],['普通','闪电','极夜'],['雪白','曜黑','金橙'],['冰蓝','熔金','玫红']],price=[[0,60,100,140,40],[0,35,55],[0,65,95],[0,35,50],[0,25,45]],tips=['靠近对手出拳，使其失衡','近身横扫，将对手击向侧面','远程命中使对方失衡，趁机再中一次可击倒','锁定前方滑手，拉倒后自动收回','在身后留下陷阱，踩中有 70% 概率摔倒']
+let s=JSON.parse(localStorage.getItem('sft1')||'null')||{sex:'',gold:0,own:[],gear:[0,0,0,0,0],boards:[0,0],type:0},m=0,race=false,state='home',tab=0
+function save(){localStorage.setItem('sft1',JSON.stringify(s))}
+const btn=(name,fn,k='')=>'<button class="'+k+'" onclick="'+fn+'">'+name+'</button>',page=x=>ui.innerHTML='<main><small>▲　 ALPINE CLUB　 /　 3D 单机</small>'+x+'</main>'
+function home(){endExplore();if(state!=="home")preview();state='home';hud.innerHTML='';page('<h1>Snowboarding<br><span>fight town</span></h1>'+(s.sex?btn('人物装备　·　'+s.sex+'　 ◉ '+s.gold,'locker(0)','on')+'<p>选择雪场</p><select onchange="m=+this.value;preview()">'+maps.map((n,i)=>'<option value="'+i+'" '+(i===m?'selected':'')+'>'+n+'</option>').join('')+'</select><p>三条雪道，林间野雪。滑到山脚后搭缆车回山顶。</p><nav>'+btn('自由滑雪','setup(false)','on')+btn('20 人竞技 →','setup(true)','hot')+'</nav>':'<h2>创建你的滑手</h2><p>角色将保存在此浏览器，初始赠送单板和双板。</p>'+['男','女'].map(x=>btn(x+'滑手',`s.sex='${x}';save();preview();home()`,x==='男'?'on':'hot')).join('')))}
+function setup(v){race=v;locker(2)}
+function locker(i){tab=i;let current=s.gear[i];page('<h2>'+maps[m]+'　◉ '+s.gold+'</h2><nav>'+slots.map((n,j)=>btn(n,'locker('+j+')',i===j?'on':'')).join('')+'</nav><article>'+(i===2?[0,1].map(j=>btn(['单板 · 灵活','双板 · 极速'][j],'board('+j+')',s.type===j?'hot':'on')).join('')+'<br>':'')+items[i].map((n,j)=>btn(n+' '+(current===j?'✓':owned(j)?'装备':'◉'+price[i][j]),'equip('+j+')',current===j?'hot':'on')).join('')+'<p id="note">'+(i===0?tips[current]:i===2?'闪电提升极速 4%，极夜增强转向 20%。':'外观装备不影响速度。')+'</p></article><p>← → 转向　↑ 收身　↓ 横刹　空格跳跃<br>'+(race?'J 攻击　·　19 名电脑对手　':'按住左右走刃，松开回正。E 乘缆车，M 地图　')+'C 镜头　P 暂停</p>'+btn('返回','home()')+btn('切换模式','setup(!race)')+btn(race?'竞技发车 →':'自由出发 →','start()','hot'))}
+function board(j){s.type=j;s.gear[2]=s.boards[j];preview();save();locker(2)}
+function id(j){return tab+'-'+j+'-'+(tab===2?s.type:0)}
+function owned(j){return !j||s.own.includes(id(j))}
+function equip(j){if(!owned(j)){let p=price[tab][j];if(p>s.gold){note.textContent='还差 '+(p-s.gold)+' 金币，参加竞技可获得金币。';return}if(!confirm('花费 '+p+' 金币购买 '+items[tab][j]+'？'))return;s.gold-=p;s.own.push(id(j))}s.gear[tab]=j;s.boards[s.type]=s.gear[2];preview();save();locker(tab)}
+
+let riders=[],me,keys={},traps=[],fx=[],clock=0,rank=0,msg='',until=0,L=1200
+const curve=z=>[4,6,7,9,5,10,8][m]*sin(z/(48-m*3))+2*sin(z/22+m)
+function start(){if(!race)return explore();
+state='run';ui.innerHTML='';clock=-3;rank=0;traps=[];fx=[];keys={};until=0;L=1000+100*m;mountain()
+riders=Array.from({length:race?20:1},(_,i)=>({i,x:curve(0)+(i?((i-1)%5-2)*3:0),z:i?4-4*Math.floor((i-1)/5):0,v:0,dx:0,fall:0,wob:0,jump:0,cd:0,w:i?i%5:s.gear[0],lane:(Math.random()-.5)*17,pace:17+Math.random()*4}))
+me=riders[0];spawn()
+const pad=(k,n)=>'<button class="'+(k==='j'?'hot':'')+'" onpointerdown="this.setPointerCapture(event.pointerId);keys[\''+k+'\']=true" onlostpointercapture="keys[\''+k+'\']=false">'+n+'</button>'
+hud.innerHTML='<header><b id="info"></b>'+btn('镜头','zoom()')+btn('Ⅱ','pause()')+'</header><aside id="notice"></aside><footer><div>'+pad('arrowleft','◀')+pad('arrowright','▶')+'</div><div>'+pad('arrowdown','刹')+pad('arrowup','冲')+pad(' ','跳')+(race?pad('j',items[0][me.w]):'')+'</div></footer>'
+}
+function pause(){if(state==='pause'){ui.innerHTML='';state='run'}else if(state==='run'){keys={};state='pause';page('<article><h2>已暂停</h2>'+btn('继续滑行','pause()','hot')+btn('重新出发','start()','on')+btn('回到小镇','home()','on')+'</article>')}}
+onkeydown=e=>{let k=e.key.toLowerCase();if(k==='p'&&!e.repeat)pause();if(state==='run'){e.preventDefault();keys[k]=true}}
+onkeyup=e=>keys[e.key.toLowerCase()]=false
+onblur=()=>{if(state==='run')pause()}
+function tell(x){msg=x;until=clock+1.2}
+function attack(a){
+if(a.cd>0)return;let w=a.w,best=Infinity,b
+if(w===4){traps.push({x:a.x,z:a.z-1,owner:a});a.cd=5;return}
+for(let p of riders){let dz=p.z-a.z,d=Math.hypot(p.x-a.x,dz)
+if(p!==a&&!p.finish&&p.fall<=0&&p.jump<=0&&d<[3.6,5,21,14][w]&&d<best&&(w<2||dz>0)){best=d;b=p}}
+if(!b){if(!a.i)tell('射程内没有目标');a.cd=.25;return}
+a.cd=[.8,1.6,1,4][w];fx.push({a,b,w,t:.35})
+if(w===3||w===2&&b.wob>0){b.fall=1.45;b.v*=.18}else{b.wob=1.65;b.v*=w===2?.88:.68;b.dx=(b.x>a.x?1:-1)*(w===1?28:6)}
+if(!a.i)tell(b.fall>0?'击倒！':w===2?'失衡！再中一次击倒':'命中！')
+}
+function obstacle(i){let z=i*(m===5?25:37);return {z,x:curve(z)+(rand(i+m*66)-.5)*19}}
+function step(dt){if(!race)return rideStep(dt);
+clock+=dt;if(clock<0)return
+for(let a of riders){
+if(a.finish)continue
+for(let k of ['jump','cd','fall','wob'])a[k]-=dt
+let bot=a.i>0,down=a.fall>0,steer=bot?clamp((curve(a.z+8)+a.lane+2*sin(clock+a.i)-a.x)*.48,-1,1):(+!!keys.arrowright-!!keys.arrowleft),target=bot?a.pace:(keys.arrowdown?7:keys.arrowup?26:20)*(s.type?1.04:1)*(s.gear[2]===1?1.04:1)
+slide(a,dt,bot,down,steer,target)
+if(!down){
+
+if(race&&a.cd<=0&&(bot?Math.random()<dt*.23:keys.j))attack(a)
+if(a.jump<=0){
+let o=obstacle(Math.round(a.z/(m===5?25:37)))
+if(o.z<L-6&&o.z>0&&abs(o.z-a.z)<1&&abs(o.x-a.x)<1.1){a.fall=1;a.v*=.3}
+for(let t of traps)if(t.owner!==a&&!t.used&&abs(t.z-a.z)<1&&abs(t.x-a.x)<1.25){t.used=true;if(Math.random()<.7){a.fall=1.3;a.v*=.25}}
+}}
+if(a.z>=L){a.finish=++rank;if(!bot){finish();return}}
+}
+fx=fx.filter(f=>(f.t-=dt)>0)
+}
+function finish(){state='end';hud.innerHTML='';let g=race&&rank<19?105-rank*5:0;s.gold+=g;save();page('<article><small>'+maps[m]+'</small><h2>'+(race?'第 '+rank+' 名 / 20':'自由滑完成')+'</h2><p>'+L+' 米　'+clock.toFixed(2)+' 秒　金币 +'+g+'</p>'+btn('再滑一次','start()','hot')+btn('返回小镇','home()','on')+'</article>')}
+
+const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(44,1,.18,320),renderer=new T.WebGLRenderer({canvas:view,antialias:true})
+onresize=()=>{renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};onresize()
+const sun=new T.DirectionalLight(0xfff0ce,2.05);sun.position.set(-35,55,25);scene.add(sun,new T.HemisphereLight(0xe4f4ff,0x9bb1de,1.68))
+const cube=new T.BoxGeometry(),cone=new T.ConeGeometry(1,1,7),ball=new T.SphereGeometry(1,10,8),tube=new T.CylinderGeometry(1,1,1,8),materials={},group=()=>new T.Group()
+let land=group(),people=group(),batches={},models=[],lift=[],close=false,trail=[],flakes=[],tick=0
+scene.add(land,people)
+function mat(color){return materials[color]??=new T.MeshLambertMaterial({color,flatShading:true})}
+function obj(parent,g,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+let o=parent?new T.Mesh(g,mat(color)):new T.Object3D();o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz)
+if(parent)parent.add(o);else{let k=g.id+'_'+color;o.updateMatrix();(batches[k]??={g,color,list:[]}).list.push(o.matrix)}
+return o}
+const box=(...a)=>obj(a[0],cube,...a.slice(1)),navy=0x142842,ice=0xdeeafa,red=0xff4321
+function slope(z){return .29+.022*m+.11*cos(z/32+m)}
+function height(x,z){if(exploring)return terrain(x,z);let u=x-curve(z),bank=Math.max(0,abs(u)-11)
+return -(.29+.022*m)*z-3.52*sin(z/32+m)+.005*bank*bank+.35*sin(x*.31+z*.12)+.19*cos(x*.52-z*.21)+ramp(z)*Math.max(0,1-abs(u)/9)}
+function ramp(z){let d=((z+42)%104)-37;return d<0||d>12?0:d<8?d*.24:(12-d)*.48}
+function tree(x,z,size){
+let y=height(x,z),k=size
+box(null,0x664039,x,y+k,z,.32*k,2.4*k,.32*k)
+for(let i=0;i<3;i++){let r=k*(1.54-.33*i),Y=y+(2.1+i*1.14)*k
+obj(null,cone,0x164456,x,Y,z,r,2.8*k,r);obj(null,cone,ice,x,Y+.38*k,z,r*.95,k*2.62,r*.95)}
+obj(null,ball,0x96b7d6,x+k*1.6,y+.08,z-k*1.2,3.1*k,.05,1.1*k,.27,.41)}
+function hut(x,z){
+let y=height(x,z)
+box(null,0x913b26,x,y+.4,z,8,5.6,6)
+for(let i of [-1,1]){box(null,navy,x+i*2.2,y+3.8,z,5.5,.36,7.5,0,0,-i*.49);box(null,ice,x+i*2.2,y+4.1,z,5.5,.42,7.5,0,0,-i*.49)}
+for(let i=-1;i<=1;i++)box(null,0xffbf45,x+2.5*i,y+1.6,z+3.03,1.15,1.35,.1)
+box(null,0x523432,x+2.3,y+4.6,z,.84,2.6,.95)}
+function mountain(){
+land.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.surface){o.geometry.dispose();o.material.dispose()}});land.clear();batches={};lift=[]
+scene.background=new T.Color([0xaddafb,0xc7ddf0,0x90cbec,0xffd4af,0x96cdf6,0xabbedb,0xb9b2f8][m]);scene.fog=new T.FogExp2(scene.background,.011)
+let geo=new T.BufferGeometry(),pos=[],col=[],idx=[],n=81
+for(let z=-100;z<=L+100;z+=2)for(let j=0;j<n;j++){
+let x=(j-40)*2,u=abs(x-curve(z)),k=pos.length/3,v=(u<11?1:u<15?.89:.8)+rand(k)*.035
+pos.push(x,height(x,z),z);col.push(.78*v,.91*v,v);if(j&&z>-100)idx.push(k-n-1,k-1,k,k-n-1,k,k-n)}
+geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals()
+let mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));mesh.userData.surface=true;land.add(mesh)
+for(let z=-74;z<L+60;z+=4)for(let side of [-1,1]){
+let x=curve(z)+side*11,y=height(x,z),i=z*side+13*m
+if((z+74)%16===0){box(null,navy,x,y+.85,z,.095,2,.095);box(null,side<0?red:0x007eb8,x+.42*side,y+1.6,z,.86,.52,.09)}
+if(rand(i+8)>.22)tree(curve(z)+side*(16+rand(i)*12),z, .7+rand(i+5)*1.22)
+if((z+74)%48===0){if(m<5)hut(curve(z)+side*30,z);obj(null,cone,0x94adc9,side*65,height(0,z)-3,z,34,44+rand(i)*54,38)}
+}
+for(let i=1;i<72;i++){let o=obstacle(i);if(o.z<L-6)tree(o.x,o.z,.86)}
+for(let z=-64;z<L+65;z+=32){
+let x= -16,y=height(x,z)+10,Y=height(x,z+32)+10
+box(null,navy,x,y-6,z,.45,12,.45);box(null,navy,x,y,z,4,.38,.42)
+for(let side of [-1,1]){let X=x+side*1.66
+box(null,navy,X,(y+Y)/2,z+16,.075,.075,Math.hypot(32,Y-y),Math.atan2(y-Y,32))
+let g=group();land.add(g);box(g,navy,0,-.65,0,.13,1.3,.13);box(g,red,0,-2,0,2.1,2,2.25);box(g,navy,0,-1.8,0,2.16,1,2.31);box(g,ice,0,-1,0,2.25,.24,2.4);lift.push({g,X,y,Y,z,side})}}
+for(let z of [L,-11]){
+let x=curve(z),y=height(x,z)
+for(let i of [-1,1])box(null,navy,x+13*i,y+3,z,.5,8,.5)
+box(null,red,x,y+6,z,27,1.65,.55)
+for(let i=-12;i<=12;i++)box(null,i%2?navy:ice,x+i,y+5.8,z+.29,1,.68,.05)}
+for(let {g,color,list} of Object.values(batches)){let o=new T.InstancedMesh(g,mat(color),list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));land.add(o)}batches={}
+}
+
+function model(i){
+let root=group(),body=group(),top=group(),ski=i?i%2:s.type,color=colors[i?i%6:s.gear[1]],board=i?navy:[navy,0xffad12,0x6750e6][s.gear[2]]
+people.add(root);root.add(body);body.add(top)
+if(!i&&state!=="home"&&!exploring)obj(root,cone,0xff3412,0,2.95,0,.38,.69,.38,Math.PI);let shadow=obj(people,ball,0x86a7c9,0,0,0,.78,.04,.52)
+for(let d of [-1,1]){
+if(ski)box(body,board,.21*d,.075,0,.16,.09,2.04)
+box(body,navy,d*.22,.41,0,.26,.65,.32,-.21,0,d*.16)
+box(body,navy,d*.21,.17,.05,.27,.23,.48)
+box(top,color,d*.48,1.07,0,.25,.64,.29,0,0,d*.77)
+obj(top,ball,navy,d*.71,.86,.02,.17,.18,.17)
+if(ski)box(top,navy,d*.78,.58,-.37,.045,.045,1.48,-.73,0,0)
+}
+if(!ski){obj(body,ball,board,0,.08,0,1.07,.085,.26,0,.34);box(body,0x00c4de,.62,.135,-.22,.13,.055,.37,0,.34)}
+box(top,color,0,1,0,.74,.79,.52);box(top,ice,0,1.09,0,.75,.1,.53)
+obj(top,ball,navy,0,1.62,.03,.424,.42,.414)
+obj(top,ball,i?color:[ice,navy,0xffa517][s.gear[3]],0,1.74,0,.44,.38,.44)
+obj(top,ball,i?0x32c2ed:[0x00bdfa,0xffb316,0xff3574][s.gear[4]],0,1.65,.32,.411,.18,.2)
+if(!i&&s.sex==='女')obj(top,ball,0x63351e,-.38,1.48,-.27,.17,.38,.18,.35)
+return {root,body,top,shadow}}
+function spawn(){for(let a of riders)if(a.i){a.z=-4-4*Math.floor((a.i-1)/5);a.x=curve(a.z)+((a.i-1)%5-2)*3}people.clear();models=riders.map(a=>model(a.i));trail=[];flakes=[];tick=0;follow(true)}
+let demo={x:0,z:0,dx:0,v:0,angle:0,i:0,fall:0,jump:0}
+function preview(){L=1000+100*m;mountain();people.clear();models=[model(0)];demo.x=curve(0);demo.z=0;trail=[];flakes=[]}
+function slide(a,dt,bot,down,steer,target){
+let z=a.z,x=a.x,edged=abs(x-curve(z))>11,brake=!bot&&keys.arrowdown,air=a.air||0
+a.angle??=0
+if(down){steer=0;target=1}
+let turn=bot?steer*.64:steer*1.15
+if(brake)turn=(steer||Math.sign(a.angle)||1)*1.36
+a.angle+=(turn-a.angle)*(1-Math.exp(-dt*(air?1.6:bot?6:(s.type?3.3:4.3)*(s.gear[2]===2?1.2:1))))
+let grade=(height(x,z-.6)-height(x,z+.6))/1.2
+let accel=9.81*grade*cos(a.angle)-.32-(a.v/target)**2*3.1-abs(a.angle)*1.2-(edged?3.3:0)-(brake?10:0)
+if(brake)target=17;if(!air)a.v=clamp(a.v+dt*(down?-14:accel),down?1:3,30)
+let lateral=brake?.08:1
+a.dx+=(a.v*sin(a.angle)*lateral-a.dx)*Math.min(1,dt*(air?.12:6))
+a.x+=dt*a.dx;a.z+=dt*a.v*(brake?.6:Math.max(.4,cos(a.angle)))
+let mid=curve(a.z);a.x=clamp(a.x,mid-13.5,mid+13.5)
+let h=height(a.x,a.z)
+if(!air){a.y=h;a.vy=-grade*a.v
+if(!down&&((!bot&&keys[' ']&&a.jump<-.28)||grade>.65&&a.v>10)){a.air=1;a.vy=5.1-slope(z)*a.v;a.jump=1}}
+else{a.vy-=dt*14;a.y+=dt*a.vy;a.jump=1;if(a.y<=h){a.air=0;a.y=h;a.jump=0}}
+}
+function zoom(){if(exploring){lens=(lens+1)%3;return}close=!close;follow(true)}
+function follow(snap,dt=.016){
+let k=(close?.81:1.39)*Math.max(1,Math.min(1.42,.95/cam.aspect)),h=height(me.x,me.z),d=1-Math.exp(-dt*5)
+let v=new T.Vector3(me.x+me.dx*.16,h+16*k,me.z+22*k)
+if(snap)cam.position.copy(v);else{cam.position.lerp(v,d);cam.position.z=me.z+22*k}
+cam.lookAt(me.x+me.dx*.15,h+.4,me.z+5*k)
+}
+function pose(a,o,menu){
+let {root,body,top,shadow}=o,x=a.x,z=a.z,h=height(x,z),angle=a.angle||0
+root.position.set(x,a.air?a.y:h+.19,z);root.rotation.x=a.air?.14:Math.atan((height(x,z-.6)-height(x,z+.6))/1.2)
+body.rotation.y=menu?-.1:angle;top.rotation.z=-angle*.42;top.rotation.x=menu?.05:(!a.i&&keys.arrowup?.43:.12);top.position.y=-top.rotation.x*.52
+body.rotation.z=a.fall>0?1.43:a.wob>0?sin(clock*15)*.26:0
+shadow.position.set(x+.22,h+.15,z-.14);shadow.rotation.x=root.rotation.x
+}
+let snow=group();scene.add(snow)
+function draw(dt,now){if(!race&&state!=="home")return rideDraw(dt,now);
+let menu=state==='home'
+if(menu){let x=demo.x,y=height(x,0);cam.position.set(x+1.2,y+1.65,5.6);cam.lookAt(x-1.35,y+1,0);pose(demo,models[0],true)}
+else{
+follow(false,dt);for(let a of riders){let o=models[a.i],vis=abs(a.z-me.z)<65&&(!a.finish||!a.i);o.root.visible=o.shadow.visible=vis;if(vis)pose(a,o,false)}
+if(state==='run'){
+info.innerHTML=(race?'第 '+(1+riders.filter(a=>a.z>me.z).length)+' / 20　':'')+Math.round(me.v*3.6)+' km/h　'+Math.ceil(L-me.z)+' m<br><progress value="'+me.z+'" max="'+L+'"></progress>'
+notice.textContent=clock<0?Math.ceil(-clock):me.fall>0?'摔倒！':me.wob>0?'重心不稳':clock<until?msg:me.air?'腾空':abs(me.x-curve(me.z))>11?'返回旗门内':me.cd>.3?'冷却 '+me.cd.toFixed(1)+' s':''
+notice.hidden=!notice.textContent}}
+snow.clear()
+if(!menu){
+for(let t of traps)if(!t.used&&abs(t.z-me.z)<40)obj(snow,ball,0xffbf00,t.x,height(t.x,t.z)+.28,t.z,.7,.25,.48)
+for(let f of fx){let u=models[f.a.i].root.position,v=models[f.b.i].root.position,o=box(snow,f.w===3?navy:red,(u.x+v.x)/2,(u.y+v.y)/2+1,(u.z+v.z)/2,.13,.13,u.distanceTo(v));o.lookAt(v.x,v.y+1,v.z)}
+if(state==='run'&&!me.air&&clock>0&&(tick+=dt)>.04){tick=0;trail.push({x:me.x,z:me.z,a:me.angle});if(trail.length>70)trail.shift()
+if(abs(me.angle)>.25)for(let i=0;i<4;i++)flakes.push({x:me.x,z:me.z,y:me.y+.15,v:Math.random()*4,t:0})}
+for(let p of trail)if(p.z>me.z-28)box(snow,0xb3cfdf,p.x,height(p.x,p.z)+.135,p.z,.23,.05,1.5,slope(p.z),p.a)
+flakes=flakes.filter(p=>p.t<.42)
+for(let p of flakes){if(state==='run')p.t+=dt;obj(snow,ball,0xffffff,p.x-p.t*p.v*Math.sign(me.angle),p.y+p.t*(p.v-6*p.t),p.z,.083,.083,.083)}
+}
+for(let {g,X,y,Y,z,side} of lift){let t=now*.0001%1;if(side<0)t=1-t;g.position.set(X,y+(Y-y)*t,z+32*t)}
+renderer.render(scene,cam)}
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='c'&&!e.repeat&&state==='run')zoom()});let last=performance.now()
+function frame(now){let dt=Math.min(.12,(now-last)/1000);last=now;let left=dt;while(left>0&&state==='run'){step(Math.min(.012,left));left-=.012}draw(dt,now);requestAnimationFrame(frame)}
+
+
+
+
+</script><script src="explore.js"></script></html>
