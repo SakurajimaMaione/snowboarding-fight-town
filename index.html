@@ -5,13 +5,13 @@
 <script src="three.min.js"></script><script>
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),rand=i=>abs(sin(i*123.42)*9213)%1
 
-const maps=['惠斯勒 · 松林村','二世谷 · 粉雪林','北大湖 · 冰河湾','崇礼 · 旗门坡','阿尔卑斯 · 钟楼谷','直升机野雪 · 蓝脊','浮空岛 · 极光环'],colors=['#ff512a','#17b5a1','#944add','#ffc02f','#256bc5','#ef4773'],slots=['武器','服装','雪板','头盔','护目镜'],items=[['徒手','铁棍','拳套枪','绳索','香蕉皮'],['日焰','薄荷','紫电'],['普通','闪电','极夜'],['雪白','曜黑','金橙'],['冰蓝','熔金','玫红']],price=[[0,60,100,140,40],[0,35,55],[0,65,95],[0,35,50],[0,25,45]],tips=['靠近对手出拳，使其失衡','近身横扫，将对手击向侧面','远程命中使对方失衡，趁机再中一次可击倒','锁定前方滑手，拉倒后自动收回','在身后留下陷阱，踩中有 70% 概率摔倒']
+const maps=['惠斯勒 / 黑梳山 · 双山','二世谷 · 比罗夫','北大湖 · 南楼山','崇礼 · 万龙','阿尔卑斯 · 采尔马特','直升机野雪 · 蓝脊','浮空岛 · 极光环'],colors=['#ff512a','#17b5a1','#944add','#ffc02f','#256bc5','#ef4773'],slots=['武器','服装','雪板','头盔','护目镜'],items=[['徒手','铁棍','拳套枪','绳索','香蕉皮'],['日焰','薄荷','紫电'],['普通','闪电','极夜'],['雪白','曜黑','金橙'],['冰蓝','熔金','玫红']],price=[[0,60,100,140,40],[0,35,55],[0,65,95],[0,35,50],[0,25,45]],tips=['靠近对手出拳，使其失衡','近身横扫，将对手击向侧面','远程命中使对方失衡，趁机再中一次可击倒','锁定前方滑手，拉倒后自动收回','在身后留下陷阱，踩中有 70% 概率摔倒']
 let s=JSON.parse(localStorage.getItem('sft1')||'null')||{sex:'',gold:0,own:[],gear:[0,0,0,0,0],boards:[0,0],type:0},m=0,race=false,state='home',tab=0
 function save(){localStorage.setItem('sft1',JSON.stringify(s))}
-const btn=(name,fn,k='')=>'<button class="'+k+'" onclick="'+fn+'">'+name+'</button>',page=x=>ui.innerHTML='<main><small>▲　 ALPINE CLUB　 /　 3D 单机 · 0.4</small>'+x+'</main>'
-function home(){endExplore();if(state!=="home")preview();state='home';hud.innerHTML='';page('<h1>Snowboarding<br><span>fight town</span></h1>'+(s.sex?btn('人物装备　·　'+s.sex+'　 ◉ '+s.gold,'locker(0)','on')+'<p>选择雪场</p><select onchange="m=+this.value;preview()">'+maps.map((n,i)=>'<option value="'+i+'" '+(i===m?'selected':'')+'>'+n+'</option>').join('')+'</select><p>三条雪道，林间野雪。滑到山脚后搭缆车回山顶。</p><nav>'+btn('自由滑雪','setup(false)','on')+btn('20 人竞技 →','setup(true)','hot')+'</nav>':'<h2>创建你的滑手</h2><p>角色将保存在此浏览器，初始赠送单板和双板。</p>'+['男','女'].map(x=>btn(x+'滑手',`s.sex='${x}';save();preview();home()`,x==='男'?'on':'hot')).join('')))}
+const btn=(name,fn,k='')=>'<button class="'+k+'" onclick="'+fn+'">'+name+'</button>',page=x=>ui.innerHTML='<main><small>▲　 ALPINE CLUB　 /　 3D 单机 · 0.5</small>'+x+'</main>'
+function home(){endExplore();if(state!=="home")preview();state='home';hud.innerHTML='';page('<h1>Snowboarding<br><span>fight town</span></h1>'+(s.sex?btn('人物装备　·　'+s.sex+'　 ◉ '+s.gold,'locker(0)','on')+'<p>选择雪场</p><select onchange="m=+this.value;preview()">'+maps.map((n,i)=>'<option value="'+i+'" '+(i===m?'selected':'')+'>'+n+'</option>').join('')+'</select><p>自由选线，穿越林间野雪。滑到山脚后搭缆车回山顶。</p><nav>'+btn('自由滑雪','setup(false)','on')+btn('20 人竞技 →','setup(true)','hot')+'</nav>':'<h2>创建你的滑手</h2><p>角色将保存在此浏览器，初始赠送单板和双板。</p>'+['男','女'].map(x=>btn(x+'滑手',`s.sex='${x}';save();preview();home()`,x==='男'?'on':'hot')).join('')))}
 function setup(v){race=v;locker(2)}
-function locker(i){tab=i;let current=s.gear[i];page('<h2>'+maps[m]+'　◉ '+s.gold+'</h2><nav>'+slots.map((n,j)=>btn(n,'locker('+j+')',i===j?'on':'')).join('')+'</nav><article>'+(i===2?[0,1].map(j=>btn(['单板 · 灵活','双板 · 极速'][j],'board('+j+')',s.type===j?'hot':'on')).join('')+'<br>':'')+items[i].map((n,j)=>btn(n+' '+(current===j?'✓':owned(j)?'装备':'◉'+price[i][j]),'equip('+j+')',current===j?'hot':'on')).join('')+'<p id="note">'+(i===0?tips[current]:i===2?'闪电提升极速 4%，极夜增强转向 20%。':'外观装备不影响速度。')+'</p></article><p>← → 转向　↑ 收身　↓ 横刹　空格跳跃<br>'+(race?'J 攻击　·　19 名电脑对手　':'按住左右走刃，松开回正。E 乘缆车，M 地图　')+'C 镜头　P 暂停</p>'+btn('返回','home()')+btn('切换模式','setup(!race)')+btn(race?'竞技发车 →':'自由出发 →','start()','hot'))}
+function locker(i){tab=i;let current=s.gear[i];page('<h2>'+maps[m]+'　◉ '+s.gold+'</h2><nav>'+slots.map((n,j)=>btn(n,'locker('+j+')',i===j?'on':'')).join('')+'</nav><article>'+(i===2?[0,1].map(j=>btn(['单板 · 灵活','双板 · 极速'][j],'board('+j+')',s.type===j?'hot':'on')).join('')+'<br>':'')+items[i].map((n,j)=>btn(n+' '+(current===j?'✓':owned(j)?'装备':'◉'+price[i][j]),'equip('+j+')',current===j?'hot':'on')).join('')+'<p id="note">'+(i===0?tips[current]:i===2?'闪电提升极速 4%，极夜增强转向 20%。':'外观装备不影响速度。')+'</p></article><p>← → 转向　↑ 收身　↓ 横刹　空格跳跃<br>'+(race?'J 攻击　·　19 名电脑对手　':'按住左右走刃，松键保持航向，反向换刃。E 乘缆车，M 地图　')+'C 镜头　P 暂停</p>'+(race?'':guide())+btn('返回','home()')+btn('切换模式','setup(!race)')+btn(race?'竞技发车 →':'自由出发 →','start()','hot'))}
 function board(j){s.type=j;s.gear[2]=s.boards[j];preview();save();locker(2)}
 function id(j){return tab+'-'+j+'-'+(tab===2?s.type:0)}
 function owned(j){return !j||s.own.includes(id(j))}
@@ -204,5 +204,7 @@ function frame(now){let dt=Math.min(.12,(now-last)/1000);last=now;let left=dt;wh
 
 
 
-</script><script src="explore.js?v=040"></script></html>
+</script><script src="explore.js?v=050"></script></html>
+
+
 
